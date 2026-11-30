@@ -18,6 +18,19 @@ block is measured in the collector's address space at most once every ten second
 Clipboard previews contain at most 2048 bytes and are removed from the snapshot
 when the widget is disabled; normal collector shutdown removes `EXTRA.JS`.
 
+The GPU snapshot is collected only while the GPU widget is enabled. Video
+memory comes from a short-lived DirectDraw object (`GetAvailableVidMem`, no
+cooperative level or surfaces) created at most once every five seconds;
+`DDRAW.DLL` is loaded at run time, so it is not an import. The adapter name and
+PCI IDs come from the primary display device (`EnumDisplayDevicesA`). On Win98
+its `DeviceKey` names the active display class instance; when that instance's
+`DEFAULT\drv` is `v9xdisp.drv`, the card facts the Velocity9x driver publishes
+in `C:\V9XDIAG\V9XHW.INI` (section `[Velocity9xHardware]`) are added.
+`SYSTEM.INI` is not used: with Plug and Play it names `pnpdrvr.drv`, and stale
+class instances from earlier cards remain in the registry. Clock and memory
+values are passed on only when that file marks them `valid`. The file is ignored
+while another driver is active, since it survives a driver change.
+
 CD commands, status queries and device cleanup run on the same worker thread.
 Shutdown and drive changes explicitly stop playback before closing the MCI device.
 Local album and track names are read from `CDTITLES.INI` using the disc identity.

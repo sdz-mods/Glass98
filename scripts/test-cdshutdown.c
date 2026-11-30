@@ -54,6 +54,8 @@ void processes_pause(int p) { (void)p; }
 void processes_update(const char *p, int e, int s) { (void)p; (void)e; (void)s; }
 void processes_write(FILE *f) { (void)f; }
 void processes_stop(void) {}
+void gpu_collect(FILE *f, int e, int s) { (void)f; (void)e; (void)s; }
+void gpu_stop(void) {}
 int main(void)
 {
     char directory[MAX_PATH], config[4096] = "3|280|1|0|0", row[100], path[MAX_PATH];

@@ -9,4 +9,5 @@ void extra_refresh(void);
 void extra_pause(int paused);
 int device_action(const char *command);
 void js_string(FILE *f, const char *s);
+void adapter_name(char *gpu, int size);
 #endif

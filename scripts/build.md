@@ -57,6 +57,7 @@ python scripts/test-placement.py
 .\scripts\test-frequency.ps1
 .\scripts\test-cpumeter.ps1
 .\scripts\test-processes.ps1
+.\scripts\test-gpu.ps1
 .\scripts\test-ntstats.ps1
 .\scripts\test-autotheme.ps1
 .\scripts\test-cdshutdown.ps1

@@ -4,6 +4,7 @@ var memoryDetails = {},
     windowsSchemes = [],
     windowsSchemeCurrent = '',
     glassClipboardData = {},
+    gpuInfo = {},
     cdInfo = {};
 var toolsMode = 'calculator',
     toolsCategory = 'length',
@@ -387,6 +388,9 @@ function characterMove(delta) {
 function utilitySettings(i) {
     var s = '',
         j;
+    if (i == 21) s =
+        '<p>Graphics adapter, video memory in use and display mode. Video memory comes from DirectDraw and works with any DirectDraw driver.</p>' +
+        '<p class="help">With the Velocity9x display driver, the card model, its memory, acceleration and clocks come from the facts it publishes in C:\\V9XDIAG\\V9XHW.INI. Clocks appear only for cards where Velocity9x reads them from the hardware; they are never estimated.</p>';
     if (i == 22) {
         for (j = 0; j < 6; j++) s += '<div class="shortcutsetup"><span id="wallLabel' + j + '">' + esc(savedOptions[
                 'wall' + j] || 'Wallpaper ' + (j + 1)) +
@@ -430,10 +434,48 @@ function memoryRow(label, total, available, i) {
         total - available)) + ' used / ' + bytes(total) + ' total / ' + bytes(available) + ' available'));
 }
 
+function gpuMHz(khz) {
+    return Math.round(khz / 100) / 10 + ' MHz';
+}
+
+/* Period cards have a few MB; whole-MB rounding would show a 2.5 MB pool as
+   3 MB beside a 4 MB card, so small sizes keep one decimal. */
+function gpuBytes(v) {
+    return v >= 0 && v < 10485760 ? Math.round(v / 104857.6) / 10 + ' MB' : bytes(v);
+}
+
+function gpuRender(ok) {
+    var g = gpuInfo,
+        v9x = g.velocity == 1,
+        s, used, text;
+    if (!ok || !g.adapter) return detail('Graphics information unavailable');
+    text = g.adapter + (g.vendor ? '\nPCI ' + g.vendor + ':' + g.device : '');
+    if (v9x) text += '\nVelocity9x driver' + (g.family ? ', ' + g.family + ' package' : '');
+    s = section('ADAPTER', detail(text));
+    if (g.ddTotal > 0) {
+        used = g.ddTotal - g.ddFree;
+        text = meter(used / g.ddTotal * 100, 21) + detail(gpuBytes(used) + ' used / ' + gpuBytes(g.ddFree) +
+            ' free\nDirectDraw pool ' + gpuBytes(g.ddTotal) + ' (excludes the screen)');
+    } else text = detail('DirectDraw video memory unavailable');
+    if (g.cardVram > 0) text += detail('On the card: ' + gpuBytes(g.cardVram));
+    else if (g.vbeVram > 0) text += detail('Video BIOS reports: ' + gpuBytes(g.vbeVram));
+    s += section('VIDEO MEMORY', text);
+    s += section('CLOCKS', detail(g.core > 0 && g.memory > 0 ? 'Core ' + gpuMHz(g.core) + '\nMemory ' + gpuMHz(g
+        .memory) + (g.shared == 1 ? ' (shared with core)' : '') : v9x ? 'Not reported by Velocity9x for this card' :
+        'Reported only by the Velocity9x driver'));
+    if (v9x && (g.d3dMode || g.accel)) s += section('ACCELERATION', detail('Direct3D: ' + (g.d3dMode || 'unknown') +
+        (g.d3d && g.d3d != 'not-advertised' ? ' (' + g.d3d.replace(/^hardware-/, '') + ')' : '') + '\nDirectDraw: ' +
+        (g.accel || 'unknown').replace(/-/g, ' ') + '\nGDI: ' + (g.gdi || 'unknown').replace(/-/g, ' ')));
+    s += section('MODE', detail(g.width + ' x ' + g.height + (g.hz > 1 ? ' @ ' + g.hz + ' Hz' : '') + ' / ' + g.bpp +
+        ' bpp'));
+    return s;
+}
+
 function utilityRender(i, ok) {
     var s = '',
         j, a, mask, code, options = [],
         font;
+    if (i == 21) return gpuRender(ok);
     if (i == 22) {
         if (desktopThemeSeen != themeActive) {
             desktopThemeSeen = themeActive;
