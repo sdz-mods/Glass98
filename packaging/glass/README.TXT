@@ -1,4 +1,4 @@
-Glass98 - A04
+Glass98 - A05
 
 Telemetry uses Microsoft XMLHTTP (MSXML) to read local data files. Glass98 does
 not change Internet Explorer security settings. The loader avoids accumulating
