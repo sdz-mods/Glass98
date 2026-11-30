@@ -3,7 +3,7 @@ var memoryDetails = {},
     desktopState = {},
     windowsSchemes = [],
     windowsSchemeCurrent = '',
-    clipboardData = {},
+    glassClipboardData = {},
     cdInfo = {};
 var toolsMode = 'calculator',
     toolsCategory = 'length',
@@ -495,8 +495,8 @@ function utilityRender(i, ok) {
             i) + '</div>';
     }
     if (i == 27) s = '<div style="height:120px;overflow:auto;word-wrap:break-word">' + detail(!ok ?
-        'Clipboard unavailable' : clipboardData.state == -1 ? 'Clipboard busy' : clipboardData.state != 1 ?
-        'No plain text on the clipboard' : clipboardData.text || '(empty text)') + '</div>' + (ok && clipboardData
+        'Clipboard unavailable' : glassClipboardData.state == -1 ? 'Clipboard busy' : glassClipboardData.state != 1 ?
+        'No plain text on the clipboard' : glassClipboardData.text || '(empty text)') + '</div>' + (ok && glassClipboardData
         .truncated ? detail('Preview limited to 2048 bytes') : '');
     return s;
 }

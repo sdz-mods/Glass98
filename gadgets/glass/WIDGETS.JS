@@ -1,4 +1,42 @@
-/* IE6-compatible desktop UI. No canvas, SVG, modern JS, ActiveX or HTML injection from telemetry. */
+var glassTransportError = '';
+var glassReader = null;
+var glassReadCache = [];
+var glassFiles = ['RUNSTATE.JS','DATA.JS','EXTRA.JS','PREFS.JS','PING.JS','RSS.JS','ACK.JS'];
+var glassNames = ('ackOK ackTime actionAck actionStatus battery cdInfo cdState cdTrack cdTracks glassClipboardData collecting desktopPaused desktopState diskActivity drives extraTime hardware hostName inventoryTime layoutHidden layoutReflow layoutResolution layoutWorkHeight layoutWorkWidth mediaDrives memoryDetails mixer networks pingResult placementNotice platformNT processStatus processes recentFiles resources rssItems rssStatus rssTime sampleTime savedLayout savedOptions savedWallpaper settingsURL snapshot themeActive themeAutoImage themeAutoMode themeAutoStatus themeList themeRevision winamp windowsSchemeCurrent windowsSchemes').split(' ');
+/* The generated files are trusted local scripts, already executed by the old
+   SCRIPT loader. Evaluate in a temporary function activation so IE does not
+   retain a new DOM script/source context every polling cycle. */
+function glassEvaluate(glassText) {
+    eval(glassText);
+    var glassOutput = {}, glassIndex, glassName;
+    for (glassIndex = 0; glassIndex < glassNames.length; glassIndex++) {
+        glassName = glassNames[glassIndex];
+        if (eval('typeof ' + glassName) != 'undefined') glassOutput[glassName] = eval(glassName);
+    }
+    return glassOutput;
+}
+function requestTelemetry(mask) {
+    try {
+        if (!glassReader) glassReader = new ActiveXObject('Microsoft.XMLHTTP');
+        var base = String(window.location.href).split('?')[0].split('#')[0];
+        if (base.substring(0,5).toLowerCase() != 'file:') throw new Error('Local telemetry only');
+        base = base.substring(0,base.lastIndexOf('/')+1);
+        for (var index = 0; index < glassFiles.length; index++) if (mask & (1 << index)) {
+            glassReader.open('GET',base+glassFiles[index]+'?v='+(new Date()).getTime(),false);
+            glassReader.send(null);
+            var source = glassReader.responseText;
+            if (!source || source.length > 1048576) continue;
+            // Preferences restore optimistic UI edits even if the file is unchanged.
+            if (index != 3 && source == glassReadCache[index]) continue;
+            var values = glassEvaluate(source);
+            for (var name in values) if (Object.prototype.hasOwnProperty.call(values,name)) window[name] = values[name];
+            glassReadCache[index] = source;
+        }
+        glassTransportError = '';
+    } catch (failure) { glassTransportError = String(failure.description || failure.message); }
+}
+
+/* IE6-compatible desktop UI. Local XMLHTTP telemetry; no canvas, SVG, modern JS or HTML injection from telemetry. */
 var ids = ['system', 'disks', 'network', 'clock', 'calendar', 'processes', 'battery', 'volume', 'winamp', 'cd', 'launch',
     'rss', 'graphs', 'nettools', 'resources', 'sticky', 'timer', 'places', 'media', 'picture', 'event',
     'reservedVu', 'desktop', 'memory', 'calculator', 'characters', 'daily', 'clipboard'
@@ -239,9 +277,9 @@ function pollFast() {
         fastRunning = false;
         return;
     }
-    el('extra').src = 'EXTRA.JS?v=' + v;
-    if (inFlight || optionQueue.length) el('ackfeed').src = 'ACK.JS?v=' + v;
-    el('prefs').src = 'PREFS.JS?v=' + v;
+    requestTelemetry(4);
+    if (inFlight || optionQueue.length) requestTelemetry(64);
+    requestTelemetry(8);
     window.setTimeout(function() {
         tick();
         pollFast();
@@ -1286,19 +1324,19 @@ if (settingsView) {
 tick();
 function pollDesktop() {
     var v = (new Date()).getTime();
-    el('runstate').src = 'RUNSTATE.JS?v=' + v;
+    requestTelemetry(1);
     if (runtimePaused()) return;
     if (lastDesktopPoll && v - lastDesktopPoll < 1000) return;
     lastDesktopPoll = v;
-    if (!settingsView && (panels[0].on || panels[12].on)) el('feed').src = 'DATA.JS?v=' + v;
+    if (!settingsView && (panels[0].on || panels[12].on)) requestTelemetry(2);
     var needExtra = settingsView || panels[0].on || panels[1].on || panels[2].on || panels[6].on || panels[7]
         .on || panels[8].on || panels[9].on || panels[12].on || panels[13].on || panels[14].on || panels[17]
         .on || panels[18].on || panels[22].on || panels[23].on || panels[27].on;
-    if (needExtra) el('extra').src = 'EXTRA.JS?v=' + v;
-    el('prefs').src = 'PREFS.JS?v=' + v;
-    if (panels[13].on) el('pingfeed').src = 'PING.JS?v=' + v;
-    if (panels[11].on) el('rssfeed').src = 'RSS.JS?v=' + v;
-    if (inFlight || optionQueue.length) el('ackfeed').src = 'ACK.JS?v=' + v;
+    if (needExtra) requestTelemetry(4);
+    requestTelemetry(8);
+    if (panels[13].on) requestTelemetry(16);
+    if (panels[11].on) requestTelemetry(32);
+    if (inFlight || optionQueue.length) requestTelemetry(64);
     window.setTimeout(tick, 200);
 }
 window.setInterval(pollDesktop, 250);

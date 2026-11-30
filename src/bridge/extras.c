@@ -9,6 +9,7 @@
 #include "addons.h"
 #include "../widgets.h"
 #include "processes.h"
+#include "powerprobe.h"
 void details_collect(FILE*, const char*, int*, int);
 void details_cd(FILE*, const char*, int, int, int);
 static char root[MAX_PATH], ini[MAX_PATH];
@@ -121,9 +122,7 @@ static void hardware(FILE *f)
 static void power_status(FILE *f)
 {
     SYSTEM_POWER_STATUS power;
-    memset(&power, 255, sizeof(power));
-    if (!GetSystemPowerStatus(&power))
-        memset(&power, 255, sizeof(power));
+    power_read(&power, 1);
     fprintf(f, "var battery={ac:%u,flags:%u,percent:%u,seconds:%lu};\n", power.ACLineStatus, power.BatteryFlag,
             power.BatteryLifePercent, power.BatteryLifeTime);
 }

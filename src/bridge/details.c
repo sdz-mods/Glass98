@@ -159,9 +159,11 @@ void details_collect(FILE *f, const char *ini, int *enabled, int seconds)
             CloseClipboard();
         }
     }
-    fputs("var clipboardData={text:", f);
+    /* Avoid IE's built-in window.clipboardData host object. Keep the old
+       spelling for older pages while the new transport uses the plain object. */
+    fputs("var glassClipboardData={text:", f);
     js_string(f, text);
-    fprintf(f, ",state:%d,truncated:%d};\n", state, clipped);
+    fprintf(f, ",state:%d,truncated:%d};var clipboardData=glassClipboardData;\n", state, clipped);
 }
 
 

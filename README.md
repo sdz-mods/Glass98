@@ -59,6 +59,10 @@ system statistics through Windows APIs. It writes local JavaScript data files,
 including `DATA.JS` and `EXTRA.JS`, in `C:\Glass98`. Collection stops for data
 that no enabled widget needs.
 
+Battery/power queries run on one reusable worker so a blocked Windows power API
+cannot stall the other extra-data collectors. Unavailable or stale battery data
+is shown as unknown while the remaining widgets continue updating.
+
 On Windows 98, setup offers the recommended `G98CPU.VXD` driver or the original
 Windows counter. The driver reads scheduler timing on demand and gives better
 readings when programs change Windows' timer resolution. It does not
@@ -76,11 +80,16 @@ when disabled or paused. Process rankings cover running processes whose CPU
 times Windows permits Glass98 to read.
 
 The desktop is an HTML page displayed by Active Desktop using Internet Explorer's
-rendering engine. Its JavaScript periodically reads those files and updates the widgets
+rendering engine. Its JavaScript reads those local files through Microsoft XMLHTTP
+and updates the widgets
 at their configured refresh intervals; CSS controls their appearance. Native
 helpers handle settings and actions such as volume changes and launching
 programs. XP opens the widget manager as a local HTML Application (HTA);
 Win98 uses its browser window.
+
+Telemetry is evaluated in a temporary script scope instead of repeatedly loading
+script elements into the desktop. This avoids the sustained Explorer memory
+growth observed with the previous loader during long sessions.
 
 When a fullscreen DOS session takes over the screen, Glass98 pauses telemetry
 collection, widget refreshes and scheduled feed requests. It resumes when you
@@ -99,6 +108,8 @@ and apply to keep widgets running during fullscreen DOS sessions. No restart is 
   with Internet Explorer 6 or 7. XP x64 and later Windows versions are not supported.
 - High Color (16-bit) or True Color (24/32-bit) display mode.
 - A writable `C:\Glass98` installation directory.
+- Microsoft XMLHTTP (MSXML) available for local telemetry reads. Glass98 does not
+  change Internet Explorer security settings.
 
 Download the IE 6 SP1 ZIP on a modern computer, extract it, transfer the complete
 folder to the Windows 98 machine and run `IE6SETUP.EXE`. Restart before installing

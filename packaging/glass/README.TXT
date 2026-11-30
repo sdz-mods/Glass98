@@ -1,5 +1,10 @@
 Glass98 - A04
 
+Telemetry uses Microsoft XMLHTTP (MSXML) to read local data files. Glass98 does
+not change Internet Explorer security settings. The loader avoids accumulating
+desktop script contexts during long sessions. Battery queries use a separate
+worker: a stuck power API leaves battery data unknown while other data updates.
+
 Requires Windows 98 SE with IE6 SP1, or 32-bit Windows XP SP3 with IE6/IE7.
 High/True Color is required. XP x64 and later Windows versions are unsupported.
 The widgets are HTML Active Desktop wallpaper, behind normal windows.

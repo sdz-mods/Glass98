@@ -488,7 +488,7 @@ run("var largePhoto={width:4000,height:3000,style:{}};photoFit(largePhoto)");
 assert.equal(run('largePhoto.style.height'), '180px');
 assert.equal(run('largePhoto.style.visibility'), 'visible');
 run(
-    "memoryDetails={physical:1024,available:512,pageTotal:2048,pageAvailable:1024,virtualTotal:4096,virtualAvailable:2048,largest:1024};extraTime=Date.now();render(23);render(24);render(25);render(26);clipboardData={state:1,text:'<script>not markup</script>',truncated:0};render(27)"
+    "memoryDetails={physical:1024,available:512,pageTotal:2048,pageAvailable:1024,virtualTotal:4096,virtualAvailable:2048,largest:1024};extraTime=Date.now();render(23);render(24);render(25);render(26);glassClipboardData={state:1,text:'<script>not markup</script>',truncated:0};render(27)"
 );
 assert.match(elements.flow23.innerHTML, /COLLECTOR VIRTUAL SPACE/);
 assert.match(elements.flow27.innerHTML, /&lt;script&gt;/);
@@ -559,14 +559,11 @@ assert.doesNotMatch(elements.flow22.innerHTML, /WINDOWS APPEARANCE/);
 console.log('PASS: cached CPU frequency, native scheme choices and automatic paging capacity meter');
 
 run("desktopPaused=1;inFlight='';awaiting='';history=[[1,2,3]];lastDraw=[123];fastRunning=true");
+run('var requestedFeeds=[]; requestTelemetry=function(mask){requestedFeeds.push(mask)}');
 const frozenSystem = elements.flow0.innerHTML;
-const frozenExtra = elements.extra.src;
-const frozenPrefs = elements.prefs.src;
 run('tick();render(0);pollFast();pollDesktop()');
-assert.match(elements.runstate.src, /^RUNSTATE\.JS\?v=/);
+assert.equal(run('requestedFeeds.join(",")'), '1');
 assert.equal(elements.flow0.innerHTML, frozenSystem);
-assert.equal(elements.extra.src, frozenExtra);
-assert.equal(elements.prefs.src, frozenPrefs);
 assert.equal(run('history.length'), 1);
 assert.equal(run('fastRunning'), false);
 run('desktopPaused=0;runtimePaused()');
@@ -576,13 +573,11 @@ assert.equal(run('pausedSince'), 0);
 assert.match(html, /id="runstate" src="RUNSTATE.JS"/);
 console.log('PASS: DOS pause freezes rendering, graphs and fast polling; resume clears sampling history');
 
-run("desktopPaused=0;pausedSince=0;lastDesktopPoll=Date.now()");
-elements.prefs.src = 'normal-poll-not-due';
+run("desktopPaused=0;pausedSince=0;lastDesktopPoll=Date.now();requestedFeeds=[]");
 run('pollDesktop()');
-assert.equal(elements.prefs.src, 'normal-poll-not-due');
-assert.match(elements.runstate.src, /^RUNSTATE\.JS\?v=/);
+assert.equal(run('requestedFeeds.join(",")'), '1');
 run('lastDesktopPoll=0;pollDesktop()');
-assert.match(elements.prefs.src, /^PREFS\.JS\?v=/);
+assert.ok(run('requestedFeeds.indexOf(8)') >= 0);
 assert.match(fs.readFileSync(path.join(__dirname, '../gadgets/glass/WIDGETS.JS'), 'utf8'), /setInterval\(pollDesktop, 250\)/);
 console.log('PASS: 250 ms runtime checks preserve the one-second normal polling interval');
 

@@ -48,6 +48,8 @@ After building:
 
 ```powershell
 node scripts/test-glass.cjs
+cscript //nologo scripts/test-reader.js
+.\scripts\test-power.ps1
 python scripts/test-setup.py
 python scripts/test-placement.py
 .\scripts\test-layouts.ps1
@@ -64,6 +66,11 @@ python scripts/test-placement.py
 
 Native test executables and scratch files stay in `build`. Test helpers operate
 on isolated INI files rather than an installed desktop configuration.
+
+The reader check uses Windows Script Host's JScript engine. It covers local-file
+access, unchanged data, missing-file recovery and saved-preference refreshes.
+The power-query check simulates a blocked API and repeated completions, verifies
+one reusable worker, and requires the thread-ID output needed by Windows 98.
 
 `test-ntstats.ps1` also builds `build/PROBENT.EXE` for an XP test machine.
 Run `PROBENT.EXE idle` and `PROBENT.EXE load`; each prints ten seconds of native
