@@ -19,6 +19,7 @@ They sit on the desktop alongside your icons, behind normal application windows.
 | Processes | Top five running applications by CPU usage; Win98 uses the Glass98 VxD, XP uses native counters |
 | Performance | Scrolling CPU, RAM, network and file read/write graphs |
 | System resources | Free SYSTEM, USER and GDI resource pools (Win98 only) |
+| GPU | Display adapter, PCI IDs, DirectDraw video memory use and display mode; card memory, acceleration and clocks with the Velocity9x driver |
 | Memory details | Physical RAM, Windows paging capacity, collector virtual space and largest free virtual block |
 | Battery | Charge level, AC/charging state and driver-reported remaining runtime |
 | Clock | Digital clock, 12/24-hour modes and up to six fixed-offset world clocks |

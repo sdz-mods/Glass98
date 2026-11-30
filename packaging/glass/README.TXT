@@ -205,6 +205,12 @@ Picture frame: choose up to six BMP/JPEG/GIF files. Previous/Next or slideshow;
 set slideshow seconds to 0 for manual use. Images fit without stretching and
 stay at their selected paths. Missing/unsupported images are labelled.
 Event countdown: label and YYYY-MM-DD date, days remaining/Today/days elapsed.
+GPU: display adapter, PCI IDs, DirectDraw video memory in use/free and display
+mode. With the Velocity9x display driver it also shows the card model, its
+memory, acceleration and, where Velocity9x reads them from the card, core and memory
+clocks, from C:\V9XDIAG\V9XHW.INI. Clocks are never estimated; cards the
+driver cannot read show "Not reported". Video memory is sampled at most once
+every five seconds.
 Desktop controls: choose up to six wallpaper images, then use Previous/Next.
 Start or enable/disable the screensaver, apply a saved Glass98 theme, or choose
 from the Windows Appearance schemes installed on this computer. Applying a

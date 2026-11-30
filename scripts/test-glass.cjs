@@ -277,9 +277,11 @@ run("savedOptions.disableAlpha='0';syncRenderingMode();settingsView=false");
 assert.equal(elements.previewTint.style.filter, 'alpha(opacity=78)');
 assert.equal(elements.alpha.disabled, false);
 
-run("var reservedLayout=defaults().split('|');reservedLayout[5+21*8]='1';parse(reservedLayout.join('|'))");
-assert.equal(run("panels[21].on"), 0, "reserved layout slot stays disabled");
-assert.doesNotMatch(elements.widgets.innerHTML, /id="w21"/);
+run("var gpuLayout=defaults().split('|');gpuLayout[5+21*8]='1';parse(gpuLayout.join('|'))");
+assert.equal(run("panels[21].on"), 1, "the former reserved slot now holds the GPU widget");
+assert.match(elements.widgets.innerHTML, /id="w21"/);
+run("parse(defaults())");
+assert.equal(run("panels[21].on"), 0, "GPU widget is off by default");
 assert.doesNotMatch(html, /VU\.JS|vufeed/);
 run("awaiting='';inFlight='';optionQueue=[];el('autoStyle').value='2';el('autoFollow').checked=true;themeGenerate()");
 assert.equal(run('optionQueue[0]'), 'theme/auto/2/1');
@@ -314,7 +316,7 @@ run("awaiting='';inFlight='';optionQueue=[];el('widgetList').scrollTop=120;manag
 assert.equal(elements.target.value, '10');
 assert.equal(elements.widgetList.scrollTop, 120);
 assert.match(elements.widgetList.innerHTML, /Quick Launch/);
-assert.doesNotMatch(elements.widgetList.innerHTML, /managerChoose\(21\)/);
+assert.match(elements.widgetList.innerHTML, /managerChoose\(21\)[^<]*><span class="visibility">[^<]*<\/span>GPU/);
 assert.match(elements.specific.innerHTML, /class="shortcutrow"/);
 assert.equal(elements.widgetEditor.scrollTop, 0);
 run("el('previewTint').filters={item:function(){return {opacity:64};}};managerPreview()");
@@ -492,6 +494,37 @@ run(
 );
 assert.match(elements.flow23.innerHTML, /COLLECTOR VIRTUAL SPACE/);
 assert.match(elements.flow27.innerHTML, /&lt;script&gt;/);
+// GPU widget: Velocity9x facts, DirectDraw memory and honest clock fallbacks.
+run(
+    "gpuInfo={velocity:1,family:'s3',adapter:'S3 ViRGE/DX <b>',windows:'Velocity9x',vendor:'5333',device:'8A01',core:75170,memory:75170,shared:1,vbeVram:4194304,cardVram:-1,d3d:'hardware-virge',d3dMode:'hardware',accel:'directdraw-fill-copy',gdi:'none',ddTotal:4194304,ddFree:1048576,width:1024,height:768,bpp:16,hz:75};extraTime=Date.now();render(21)"
+);
+assert.match(elements.flow21.innerHTML, /S3 ViRGE\/DX &lt;b&gt;/);
+assert.match(elements.flow21.innerHTML, /PCI 5333:8A01/);
+assert.match(elements.flow21.innerHTML, /Velocity9x driver, s3 package/);
+assert.match(elements.flow21.innerHTML, /width:75%/);
+assert.match(elements.flow21.innerHTML, /3 MB used \/ 1 MB free<br>DirectDraw pool 4 MB \(excludes the screen\)/);
+assert.match(elements.flow21.innerHTML, /Video BIOS reports: 4 MB/);
+assert.match(elements.flow21.innerHTML, /Core 75.2 MHz<br>Memory 75.2 MHz \(shared with core\)/);
+assert.match(elements.flow21.innerHTML, /Direct3D: hardware \(virge\)<br>DirectDraw: directdraw fill copy<br>GDI: none/);
+assert.match(elements.flow21.innerHTML, /1024 x 768 @ 75 Hz \/ 16 bpp/);
+run("gpuInfo.core=-1;gpuInfo.memory=-1;gpuInfo.cardVram=8388608;render(21)");
+assert.match(elements.flow21.innerHTML, /Not reported by Velocity9x for this card/);
+assert.match(elements.flow21.innerHTML, /On the card: 8 MB/);
+// The 86Box ViRGE/DX guest's real figures: a 2.5 MB pool beside a 4 MB card.
+run("gpuInfo.ddTotal=2621440;gpuInfo.ddFree=2621440;gpuInfo.cardVram=4194304;render(21)");
+assert.match(elements.flow21.innerHTML, /0 MB used \/ 2.5 MB free<br>DirectDraw pool 2.5 MB/);
+assert.match(elements.flow21.innerHTML, /On the card: 4 MB/);
+run(
+    "gpuInfo={velocity:0,family:'',adapter:'Other adapter',windows:'Other adapter',vendor:'',device:'',core:-1,memory:-1,shared:0,vbeVram:-1,cardVram:-1,d3d:'',d3dMode:'',accel:'',gdi:'',ddTotal:0,ddFree:0,width:800,height:600,bpp:32,hz:0};render(21)"
+);
+assert.match(elements.flow21.innerHTML, /Other adapter/);
+assert.doesNotMatch(elements.flow21.innerHTML, /PCI |ACCELERATION| package/);
+assert.match(elements.flow21.innerHTML, /DirectDraw video memory unavailable/);
+assert.match(elements.flow21.innerHTML, /Reported only by the Velocity9x driver/);
+assert.match(elements.flow21.innerHTML, /800 x 600 \/ 32 bpp/);
+run("gpuInfo={};render(21)");
+assert.match(elements.flow21.innerHTML, /Graphics information unavailable/);
+console.log('PASS: GPU widget rendering for Velocity9x and other drivers');
 console.log(
     'PASS: calculator parsing, conversions, daily reset, A00 migration, stable picture viewport and utility rendering'
 );

@@ -9,6 +9,7 @@
 #include "addons.h"
 #include "../widgets.h"
 #include "processes.h"
+#include "gpu.h"
 void details_collect(FILE*, const char*, int*, int);
 void details_cd(FILE*, const char*, int, int, int);
 static char root[MAX_PATH], ini[MAX_PATH];
@@ -63,18 +64,15 @@ static double widebytes(ULARGE_INTEGER n)
 {
     return (double)n.HighPart * 4294967296.0 + n.LowPart;
 }
-/* Query the device driver description; never infer marketing names from PCI IDs. */
-static void hardware(FILE *f)
+/* Windows' name for the primary display adapter; never inferred from PCI IDs. */
+void adapter_name(char *gpu, int size)
 {
     DISPLAY_DEVICEA dd;
-    DEVMODEA mode;
-    HDC dc;
-    OSVERSIONINFOA os;
     BOOL (WINAPI * enumerate)(LPCSTR, DWORD, PDISPLAY_DEVICEA, DWORD);
-    char gpu[160] = "Display adapter unavailable", version[100];
     DWORD i;
     HKEY k;
-    DWORD size, type;
+    DWORD length, type;
+    lstrcpynA(gpu, "Display adapter unavailable", size);
     enumerate = (void*)GetProcAddress(GetModuleHandleA("USER32.DLL"), "EnumDisplayDevicesA");
     if (enumerate)
     {
@@ -86,7 +84,7 @@ static void hardware(FILE *f)
                 break;
             if (dd.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE)
             {
-                lstrcpynA(gpu, dd.DeviceString, sizeof(gpu));
+                lstrcpynA(gpu, dd.DeviceString, size);
                 break;
             }
         }
@@ -94,13 +92,21 @@ static void hardware(FILE *f)
     if (!strcmp(gpu, "Display adapter unavailable") &&
             !RegOpenKeyExA(HKEY_LOCAL_MACHINE, "System\\CurrentControlSet\\Services\\Class\\Display\\0000", 0, KEY_READ, &k))
     {
-        size = sizeof(gpu);
+        length = size;
         type = REG_SZ;
-        if (RegQueryValueExA(k, "DriverDesc", 0, &type, (BYTE*)gpu, &size))
-            strcpy(gpu, "Display adapter unavailable");
-        gpu[sizeof(gpu) - 1] = 0;
+        if (RegQueryValueExA(k, "DriverDesc", 0, &type, (BYTE*)gpu, &length))
+            lstrcpynA(gpu, "Display adapter unavailable", size);
+        gpu[size - 1] = 0;
         RegCloseKey(k);
     }
+}
+static void hardware(FILE *f)
+{
+    DEVMODEA mode;
+    HDC dc;
+    OSVERSIONINFOA os;
+    char gpu[160], version[100];
+    adapter_name(gpu, sizeof(gpu));
     memset(&mode, 0, sizeof(mode));
     mode.dmSize = sizeof(mode);
     EnumDisplaySettingsA(NULL, ENUM_CURRENT_SETTINGS, &mode);
@@ -613,7 +619,6 @@ static DWORD WINAPI collect(void *unused)
             refresh_seconds(i, &enabled[i]);
         if (!(GetVersion() & 0x80000000UL))
             enabled[14] = 0;
-        enabled[21] = 0; /* Reserved layout slot; never enable a collector. */
         interval = refresh_seconds(WIDGET_PROCESSES, &enabled[WIDGET_PROCESSES]);
         processes_update(ini, enabled[WIDGET_PROCESSES], interval);
         GetPrivateProfileStringA("Desktop", "Layout", "", layout, sizeof(layout), ini);
@@ -621,7 +626,8 @@ static DWORD WINAPI collect(void *unused)
         if (changed)
             strcpy(lastLayout, layout);
         active = enabled[0] || enabled[1] || enabled[2] || enabled[5] || enabled[6] || enabled[7] || enabled[8] || enabled[9] ||
-                 enabled[12] || enabled[13] || enabled[14] || enabled[17] || enabled[18] || enabled[22] || enabled[23] || enabled[27];
+                 enabled[12] || enabled[13] || enabled[14] || enabled[17] || enabled[18] || enabled[WIDGET_GPU] || enabled[22] || enabled[23] ||
+                 enabled[27];
         GetPrivateProfileStringA("Options", "drives", "C", selection, sizeof(selection), ini);
         interval = refresh_seconds(1, &enabled[1]);
         if ((enabled[1] && (!lastDisk || strcmp(selection, lastSelection) || lastEnabled != 1 ||
@@ -681,6 +687,8 @@ static DWORD WINAPI collect(void *unused)
                 processes_write(f);
                 addons_collect(f, root, ini, enabled);
                 details_collect(f, ini, enabled, refresh_seconds(WIDGET_MEMORY, &enabled[WIDGET_MEMORY]));
+                interval = refresh_seconds(WIDGET_GPU, &enabled[WIDGET_GPU]);
+                gpu_collect(f, enabled[WIDGET_GPU], interval);
                 fprintf(f,
                         "var collecting={core:%d,display:%d,disks:%d,network:%d,battery:%d,mixer:%d,winamp:%d,cd:%d,fileActivity:%d,resources:%d,recent:%d,media:%d,vu:%d};\n",
                         enabled[0] || enabled[12], enabled[0], enabled[1], enabled[2] || enabled[12] ||
@@ -700,6 +708,7 @@ static DWORD WINAPI collect(void *unused)
     while (waitResult != WAIT_OBJECT_0 && waitResult != WAIT_FAILED);
     addons_stop();
     processes_stop();
+    gpu_stop();
     close_cd();
     DeleteFileA(destination);
     if (ipmodule)

@@ -1,15 +1,15 @@
 /* IE6-compatible desktop UI. No canvas, SVG, modern JS, ActiveX or HTML injection from telemetry. */
 var ids = ['system', 'disks', 'network', 'clock', 'calendar', 'processes', 'battery', 'volume', 'winamp', 'cd', 'launch',
     'rss', 'graphs', 'nettools', 'resources', 'sticky', 'timer', 'places', 'media', 'picture', 'event',
-    'reservedVu', 'desktop', 'memory', 'calculator', 'characters', 'daily', 'clipboard'
+    'gpu', 'desktop', 'memory', 'calculator', 'characters', 'daily', 'clipboard'
 ];
 var titles = ['System', 'Disks', 'Network', 'Clock', 'Calendar', 'Processes', 'Battery', 'Volume', 'Winamp', 'Audio CD',
     'Quick Launch', 'News', 'Performance', 'Network tools', 'System resources', 'Sticky notes', 'Timer', 'Places',
-    'Removable media', 'Picture frame', 'Event countdown', '', 'Desktop controls', 'Memory details', 'Calculator',
+    'Removable media', 'Picture frame', 'Event countdown', 'GPU', 'Desktop controls', 'Memory details', 'Calculator',
     'Character map', 'Daily checklist', 'Clipboard'
 ];
 var heights = [306, 210, 240, 118, 255, 195, 112, 236, 145, 130, 175, 175, 245, 180, 160, 150, 130, 200, 150, 260, 140,
-        150, 260, 260, 200, 245, 170, 200
+        300, 260, 260, 200, 245, 170, 200
     ],
     panels = [],
     width = 280,
@@ -97,7 +97,7 @@ function parse(s) {
     for (i = 0; i < ids.length; i++) {
         b = 5 + i * 8;
         panels[i] = {
-            on: (i == 21 || (i == 14 && typeof platformNT != 'undefined' && platformNT)) ? 0 : num(a[b], 0, 1),
+            on: i == 14 && typeof platformNT != 'undefined' && platformNT ? 0 : num(a[b], 0, 1),
             x: num(a[b + 1], 0, 32000),
             y: num(a[b + 2], 0, 32000),
             bg: a[b + 3],
@@ -172,7 +172,6 @@ function syncRenderingMode() {
 }
 
 function draw(i) {
-    if (i == 21) return;
     var p = panels[i],
         w = el('w' + i),
         t = el('t' + i),
@@ -1247,7 +1246,6 @@ var i, html = '',
 if (!parse(savedLayout)) parse(defaults());
 applied = savedLayout;
 for (i = 0; i < ids.length; i++) {
-    if (i == 21) continue;
     html += '<div class="widget" id="w' + i + '"><div class="tint" id="t' + i + '"></div><div class="content" id="c' +
         i + '"><a href="#" class="handle" id="h' + i + '" onmousedown="beginDrag(' + i +
         ');return false" onclick="return false">' + titles[i] + '</a><div class="inside" id="b' + i +
@@ -1256,7 +1254,7 @@ for (i = 0; i < ids.length; i++) {
 }
 el('widgets').innerHTML = html;
 for (i = 0; i < titles.length; i++)
-    if (i != 21 && !(i == 14 && typeof platformNT != 'undefined' && platformNT))
+    if (!(i == 14 && typeof platformNT != 'undefined' && platformNT))
         el('target').options.add(new Option(titles[i], String(i)));
 drawAll();
 if (settingsView) {
@@ -1277,7 +1275,7 @@ if (settingsView) {
         .globalSeconds : 2;
     showTab('widget');
     var selectedWidget = /[?&]widget=(\d+)/.exec(location.search);
-    if (selectedWidget && Number(selectedWidget[1]) != 21 &&
+    if (selectedWidget &&
         !(Number(selectedWidget[1]) == 14 && typeof platformNT != 'undefined' && platformNT)) el('target').value =
         String(num(selectedWidget[1], 0, ids.length - 1));
     loadWidget();
@@ -1293,7 +1291,7 @@ function pollDesktop() {
     if (!settingsView && (panels[0].on || panels[12].on)) el('feed').src = 'DATA.JS?v=' + v;
     var needExtra = settingsView || panels[0].on || panels[1].on || panels[2].on || panels[6].on || panels[7]
         .on || panels[8].on || panels[9].on || panels[12].on || panels[13].on || panels[14].on || panels[17]
-        .on || panels[18].on || panels[22].on || panels[23].on || panels[27].on;
+        .on || panels[18].on || panels[21].on || panels[22].on || panels[23].on || panels[27].on;
     if (needExtra) el('extra').src = 'EXTRA.JS?v=' + v;
     el('prefs').src = 'PREFS.JS?v=' + v;
     if (panels[13].on) el('pingfeed').src = 'PING.JS?v=' + v;
