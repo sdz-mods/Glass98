@@ -18,7 +18,13 @@ function glassEvaluate(glassText) {
 function requestTelemetry(mask) {
     try {
         if (!glassReader) glassReader = new ActiveXObject('Microsoft.XMLHTTP');
-        var base = String(window.location.href).split('?')[0].split('#')[0];
+        // XP embeds wallpaper in Desktop.htt with a BASE pointing to Glass98.
+        // SCRIPT src may stay relative in IE, so honor the explicit document BASE.
+        var bases = document.getElementsByTagName('base');
+        var base = String(bases.length ? bases[0].href : window.location.href);
+        base = base.replace(/\\/g,'/').split('?')[0].split('#')[0];
+        if (/^[a-z]:\//i.test(base)) base = 'file:///' + base;
+        base = base.replace(/^file:\/\/([a-z]:\/)/i,'file:///$1');
         if (base.substring(0,5).toLowerCase() != 'file:') throw new Error('Local telemetry only');
         base = base.substring(0,base.lastIndexOf('/')+1);
         for (var index = 0; index < glassFiles.length; index++) if (mask & (1 << index)) {
