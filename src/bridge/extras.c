@@ -178,13 +178,55 @@ typedef struct
     int used;
 } NETLAST;
 static NETLAST previous[32];
+/* XP's IP Helper description can retain an old driver name through the
+ * Packet Scheduler miniport. Match the live adapter GUID, never its order
+ * or hardware ID (several installed instances can share those). */
+static void network_name(const IP_ADAPTER_INFO *adapter, char *name, int size)
+{
+    HKEY classes, device;
+    DWORD index, length, type;
+    char subkey[256], guid[260], description[260];
+    LONG result;
+    lstrcpynA(name, adapter->Description, size);
+    if ((GetVersion() & 0x80000000UL) || !adapter->AdapterName[0])
+        return;
+    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
+                     "SYSTEM\\CurrentControlSet\\Control\\Class\\{4D36E972-E325-11CE-BFC1-08002BE10318}",
+                     0, KEY_READ, &classes) != ERROR_SUCCESS)
+        return;
+    for (index = 0; ; index++)
+    {
+        length = sizeof(subkey);
+        result = RegEnumKeyExA(classes, index, subkey, &length, NULL, NULL, NULL, NULL);
+        if (result != ERROR_SUCCESS)
+            break;
+        if (RegOpenKeyExA(classes, subkey, 0, KEY_READ, &device) != ERROR_SUCCESS)
+            continue;
+        length = sizeof(guid);
+        result = RegQueryValueExA(device, "NetCfgInstanceId", NULL, &type, (BYTE*)guid, &length);
+        guid[sizeof(guid) - 1] = 0;
+        if (result == ERROR_SUCCESS && type == REG_SZ && length &&
+            !lstrcmpiA(guid, adapter->AdapterName))
+        {
+            length = sizeof(description);
+            result = RegQueryValueExA(device, "DriverDesc", NULL, &type, (BYTE*)description, &length);
+            description[sizeof(description) - 1] = 0;
+            if (result == ERROR_SUCCESS && type == REG_SZ && length && description[0])
+                lstrcpynA(name, description, size);
+            RegCloseKey(device);
+            break;
+        }
+        RegCloseKey(device);
+    }
+    RegCloseKey(classes);
+}
 static void network(FILE *f)
 {
     ULONG size = 0;
     PIP_ADAPTER_INFO list, a;
     MIB_IFROW row;
     FIXED_INFO_W2KSP1 *info;
-    char host[132] = "", identity[260];
+    char host[132] = "", identity[260], displayName[260];
     int first = 1, n, j;
     DWORD tick = GetTickCount(), din, dout, elapsed;
     double rx, tx, limit;
@@ -268,7 +310,8 @@ static void network(FILE *f)
             first = 0;
             fputc('{', f);
             named(f, "id", identity);
-            named(f, "name", a->Description);
+            network_name(a, displayName, sizeof(displayName));
+            named(f, "name", displayName);
             named(f, "ip", a->IpAddressList.IpAddress.String);
             named(f, "gateway", a->GatewayList.IpAddress.String);
             fprintf(f, "rx:%.0f,tx:%.0f,totalIn:%.0f,totalOut:%.0f,admin:%lu,state:%lu,speed:%lu}", rx, tx,

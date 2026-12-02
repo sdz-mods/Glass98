@@ -12,6 +12,12 @@ thread and run only when needed by enabled widgets or a manager discovery
 request. Refresh settings control display updates; disk capacity queries also
 follow their effective refresh interval.
 
+On XP, network display names come from the network-class `DriverDesc` whose
+`NetCfgInstanceId` matches the IP Helper adapter GUID. This avoids stale names
+retained by Packet Scheduler after a driver replacement. If the lookup fails,
+the IP Helper description is retained. Win98 continues to use IP Helper directly;
+adapter identities and traffic counters are unchanged.
+
 Memory details, screensaver state and plain-text clipboard previews are collected
 only while their corresponding widgets are enabled. The largest free virtual
 block is measured in the collector's address space at most once every ten seconds.
